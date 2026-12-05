@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
     getAllApplications,
@@ -11,6 +11,7 @@ import ApplicationDeleteDialog from '../components/ApplicationDeleteDialog';
 import ApplicationDetailsDialog from '../components/ApplicationDetailsDialog';
 import ApplicationEditDialog from '../components/ApplicationEditDialog';
 import ApplicationKanbanBoard from '../components/ApplicationKanbanBoard';
+import { DEFAULT_ANALYTICS_FILTERS } from '../api/applicationAnalytics';
 import {
     APPLICATION_STATUSES,
     APPLICATION_STATUS_LABELS,
@@ -18,14 +19,16 @@ import {
 } from '../constants/applicationStatuses';
 import './ApplicationTracker.css';
 
+const ApplicationAnalytics = lazy(() => import('../components/ApplicationAnalytics'));
+
 const OVERVIEW_STATUSES = APPLICATION_STATUSES.slice(0, 4);
 
 const APPLICATIONS_PER_PAGE = 5;
 const VIEW_STORAGE_KEY = 'squareone.applicationTracker.view';
 
-type TrackerView = 'kanban' | 'list';
+type TrackerView = 'kanban' | 'list' | 'analytics';
 
-function getInitialView(): TrackerView {
+function getInitialView(): Exclude<TrackerView, 'analytics'> {
     return window.localStorage.getItem(VIEW_STORAGE_KEY) === 'list'
         ? 'list'
         : 'kanban';
@@ -80,11 +83,20 @@ function ApplicationTracker() {
     const [changingArchiveApplication, setChangingArchiveApplication] = useState<Application | null>(null);
     const [resumeDetailsApplication, setResumeDetailsApplication] = useState<Application | null>(null);
     const [operationMessage, setOperationMessage] = useState<string | null>(null);
-    const [view, setView] = useState<TrackerView>(getInitialView);
+    const [preferredView, setPreferredView] = useState(getInitialView);
+    const [analyticsOpen, setAnalyticsOpen] = useState(false);
+    const [analyticsFilters, setAnalyticsFilters] = useState(DEFAULT_ANALYTICS_FILTERS);
+    const [analyticsRevision, setAnalyticsRevision] = useState(0);
+    const view = analyticsOpen ? 'analytics' : preferredView;
 
     useEffect(() => {
-        window.localStorage.setItem(VIEW_STORAGE_KEY, view);
-    }, [view]);
+        window.localStorage.setItem(VIEW_STORAGE_KEY, preferredView);
+    }, [preferredView]);
+
+    function setView(next: TrackerView) {
+        setAnalyticsOpen(next === 'analytics');
+        if (next !== 'analytics') setPreferredView(next);
+    }
 
     useEffect(() => {
         let active = true;
@@ -204,6 +216,7 @@ function ApplicationTracker() {
     }
 
     function handleApplicationCreated(createdApplication: Application) {
+        setAnalyticsRevision((revision) => revision + 1);
         setApplications((currentApplications) => [
             createdApplication,
             ...currentApplications,
@@ -351,6 +364,14 @@ function ApplicationTracker() {
                         >
                             List
                         </button>
+                        <button
+                            type="button"
+                            className={analyticsOpen ? 'application-view-toggle__active' : undefined}
+                            aria-pressed={analyticsOpen}
+                            onClick={() => setView('analytics')}
+                        >
+                            Analytics
+                        </button>
                     </div>
                     <span className="application-tracker-demo-badge">
                         Demo · Database data
@@ -364,7 +385,7 @@ function ApplicationTracker() {
                     >
                         Add application
                     </button>
-                    <label className="application-archive-filter">
+                    {!analyticsOpen && <label className="application-archive-filter">
                         <span>Archive view</span>
                         <select
                             aria-label="Filter by archive state"
@@ -380,11 +401,22 @@ function ApplicationTracker() {
                             <option value="archived">Archived</option>
                             <option value="all">All</option>
                         </select>
-                    </label>
+                    </label>}
                 </div>
             </div>
 
-            {loading && (
+            {analyticsOpen && (
+                <Suspense fallback={<div className="application-tracker-state" role="status">Loading application analytics…</div>}>
+                    <ApplicationAnalytics
+                        filters={analyticsFilters}
+                        onFiltersChange={setAnalyticsFilters}
+                        onReturnToTracker={() => setView(preferredView)}
+                        revision={analyticsRevision}
+                    />
+                </Suspense>
+            )}
+
+            {!analyticsOpen && loading && (
                 <div className="application-tracker-state" role="status">
                     <span className="application-tracker-state__badge">Loading</span>
                     <h2>Retrieving tracked applications…</h2>
@@ -392,7 +424,7 @@ function ApplicationTracker() {
                 </div>
             )}
 
-            {error && (
+            {!analyticsOpen && error && (
                 <div
                     className="application-tracker-state application-tracker-state--error"
                     role="alert"
@@ -411,7 +443,7 @@ function ApplicationTracker() {
                 </div>
             )}
 
-            {!loading && !error && applications.length === 0 && (
+            {!analyticsOpen && !loading && !error && applications.length === 0 && (
                 <div className="application-tracker-state">
                     <span className="application-tracker-state__badge">No records</span>
                     <h2>No applications are being tracked yet.</h2>
@@ -421,7 +453,7 @@ function ApplicationTracker() {
                 </div>
             )}
 
-            {!loading && !error && applications.length > 0 && (
+            {!analyticsOpen && !loading && !error && applications.length > 0 && (
                 <>
                     <div
                         className="application-overview"

@@ -1,0 +1,24 @@
+.reminder-schedule {
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 8px;
+  padding-block: 4px;
+  font-size: 14px;
+}
+
+.reminder-schedule p,
+.reminder-schedule-preview p {
+  margin: 0;
+}
+
+.reminder-schedule a {
+  color: var(--color-primary);
+}
+
+.reminder-schedule-preview {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-accent);
+}

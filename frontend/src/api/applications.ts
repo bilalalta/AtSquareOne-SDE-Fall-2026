@@ -1,4 +1,5 @@
 import apiClient from './client';
+import type { EmailSchedule } from './accountTimezone';
 import type {
   EmploymentType,
   WorkArrangement,
@@ -106,6 +107,10 @@ export interface ApplicationReminder {
   enabled: boolean;
   created_at: string;
   updated_at: string;
+  scheduled_email_at?: string | null;
+  schedule_timezone?: string;
+  schedule_revision?: number;
+  email_schedule?: EmailSchedule | null;
 }
 
 export interface ReminderInput {
@@ -114,6 +119,7 @@ export interface ReminderInput {
   due_time?: string | null;
   note?: string;
   enabled?: boolean;
+  reschedule?: boolean;
 }
 
 export interface ApplicationListFilters {

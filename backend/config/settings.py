@@ -2,6 +2,8 @@ import os
 from pathlib import Path
 from datetime import timedelta
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
@@ -82,6 +84,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
+PASSWORD_RESET_TIMEOUT = 3600
 
 # Internationalization
 LANGUAGE_CODE = 'en-us'
@@ -118,6 +121,7 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+    'CHECK_REVOKE_TOKEN': True,
     'ALGORITHM': 'HS256',
     'SIGNING_KEY': SECRET_KEY,
     'AUTH_HEADER_TYPES': ('Bearer',),
@@ -147,3 +151,49 @@ AUTH_COOKIE_SECURE = os.environ.get(
     'False' if DEBUG else 'True',
 ).lower() == 'true'
 CSRF_COOKIE_SECURE = AUTH_COOKIE_SECURE
+
+# External sending requires explicit selection. Django's test runner
+# overrides the backend with in-memory delivery, independently of DEBUG.
+_DISABLED_EMAIL_BACKEND = 'api.email_service.DisabledEmailBackend'
+_SES_EMAIL_BACKEND = 'api.email_backends.SESV2EmailBackend'
+_CONSOLE_EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+_LOCAL_EMAIL_BACKENDS = {
+    _CONSOLE_EMAIL_BACKEND,
+    'django.core.mail.backends.locmem.EmailBackend',
+}
+EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND') or (
+    _CONSOLE_EMAIL_BACKEND if DEBUG else _DISABLED_EMAIL_BACKEND
+)
+if EMAIL_BACKEND not in {_DISABLED_EMAIL_BACKEND, _SES_EMAIL_BACKEND} and not (
+    DEBUG and EMAIL_BACKEND in _LOCAL_EMAIL_BACKENDS
+):
+    raise ImproperlyConfigured('EMAIL_BACKEND is unavailable in this environment.')
+
+EMAIL_FROM_ADDRESS = os.environ.get('EMAIL_FROM_ADDRESS') or (
+    '' if EMAIL_BACKEND == _SES_EMAIL_BACKEND else 'no-reply@squareone.example'
+)
+EMAIL_FROM_NAME = os.environ.get('EMAIL_FROM_NAME') or 'SquareOne'
+AWS_SES_REGION = os.environ.get('AWS_SES_REGION', '')
+AWS_SES_ACCESS_KEY_ID = os.environ.get('AWS_SES_ACCESS_KEY_ID', '')
+AWS_SES_SECRET_ACCESS_KEY = os.environ.get('AWS_SES_SECRET_ACCESS_KEY', '')
+AWS_SES_DEMO_RECIPIENT_ONLY = os.environ.get('AWS_SES_DEMO_RECIPIENT_ONLY', 'true')
+FRONTEND_BASE_URL = os.environ.get('FRONTEND_BASE_URL') or (
+    'http://localhost:5173' if DEBUG else ''
+)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'ses_events': {'class': 'logging.StreamHandler'}},
+    'loggers': {
+        'api.email_backends': {'handlers': ['ses_events'], 'level': 'INFO', 'propagate': False},
+    },
+}
+
+# Reminder delivery requires explicit activation in addition to a sending backend.
+REMINDER_WORKER_ENABLED = os.environ.get('REMINDER_WORKER_ENABLED', 'false')
+REMINDER_WORKER_POLL_SECONDS = os.environ.get('REMINDER_WORKER_POLL_SECONDS', '60')
+REMINDER_WORKER_CATCHUP_DAYS = os.environ.get('REMINDER_WORKER_CATCHUP_DAYS', '7')
+REMINDER_ACTUAL_EMAIL_BACKENDS = frozenset({_SES_EMAIL_BACKEND})
+# Enabled only by isolated Django tests, never by environment variables.
+REMINDER_WORKER_ALLOW_SIMULATION = False

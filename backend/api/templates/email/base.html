@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ subject }}</title>
+  <style>
+    .email-action:hover { background-color: #125541 !important; }
+    @media only screen and (max-width: 480px) {
+      .email-content { padding-left: 24px !important; padding-right: 24px !important; }
+      .email-heading { font-size: 26px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#F6F8F5;color:#142E2B;font-family:Manrope,Arial,sans-serif;">
+  <div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;">{{ preheader }}</div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F6F8F5;">
+    <tr>
+      <td align="center" style="padding:24px 16px;">
+        <!--[if mso]><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+        <table class="email-card" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;table-layout:fixed;border:1px solid #DDE5DF;border-radius:14px;background-color:#FFFFFF;text-align:left;">
+          <tr>
+            <td style="padding:20px 24px;border-bottom:1px solid #DDE5DF;">
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td style="vertical-align:middle;"><span aria-hidden="true" style="display:block;width:8px;height:8px;background-color:#176B54;"></span></td>
+                  <td style="padding-left:8px;font-family:Manrope,Arial,sans-serif;font-size:23px;font-weight:800;line-height:1.45;color:#176B54;">SquareOne</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="email-content" style="padding:28px 32px 32px;font-family:Manrope,Arial,sans-serif;font-size:15px;line-height:1.45;color:#142E2B;word-wrap:break-word;overflow-wrap:anywhere;">
+              <h1 class="email-heading" style="margin:0 0 20px;font-size:28px;font-weight:800;line-height:1.45;">{{ heading }}</h1>
+              <p style="margin:0 0 20px;">{% block introduction %}{% endblock %}</p>
+              {% block before_action %}{% endblock %}
+              <table role="presentation" width="236" cellspacing="0" cellpadding="0" border="0" style="width:236px;max-width:100%;">
+                <tr>
+                  <td align="center" style="mso-padding-alt:13px 12px;background-color:#176B54;border-radius:8px;">
+                    <a class="email-action" href="{{ action_url }}" style="display:block;padding:13px 12px;background-color:#176B54;border-radius:8px;color:#FFFFFF;font-family:Manrope,Arial,sans-serif;font-size:15px;font-weight:bold;line-height:22px;text-decoration:none;">{{ action_label }}</a>
+                  </td>
+                </tr>
+              </table>
+              {% block after_action %}{% endblock %}
+              <p style="margin:20px 0 0;color:#647570;font-size:14px;">{% block guidance %}{% endblock %}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 24px 24px;border-top:1px solid #DDE5DF;border-radius:0 0 13px 13px;background-color:#F6F8F5;color:#647570;font-family:Manrope,Arial,sans-serif;font-size:12px;line-height:1.45;word-wrap:break-word;overflow-wrap:anywhere;">
+              <p style="margin:0 0 8px;color:#176B54;font-size:13px;font-weight:bold;">SquareOne · Career Discovery</p>
+              <p style="margin:0 0 8px;">{% block footer_reason %}This is an account security message from SquareOne.{% endblock %}</p>
+              <p style="margin:0;">{% block footer_guidance %}Manage email notifications in your SquareOne Profile.{% endblock %}</p>
+            </td>
+          </tr>
+        </table>
+        <!--[if mso]></td></tr></table><![endif]-->
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

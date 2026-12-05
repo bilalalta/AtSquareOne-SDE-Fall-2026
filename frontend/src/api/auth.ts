@@ -23,6 +23,7 @@ export interface RegistrationData {
   username: string
   password: string
   password_confirm: string
+  email?: string
 }
 
 export async function login(username: string, password: string) {
@@ -99,6 +100,7 @@ export function getRegistrationErrors(error: unknown) {
 
   return {
     username: join(data.username),
+    email: join(data.email),
     password: join(data.password),
     passwordConfirm: join(data.password_confirm),
     form: join(data.detail) ?? join(data.non_field_errors),

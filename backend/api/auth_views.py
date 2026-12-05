@@ -3,16 +3,17 @@ from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import status
-from rest_framework.exceptions import APIException, AuthenticationFailed
+from rest_framework.exceptions import APIException, AuthenticationFailed, Throttled
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
-from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .account_email import EmailStateConflict, request_verification
 from .auth_serializers import (
     CookieTokenObtainPairSerializer,
+    CookieTokenRefreshSerializer,
     RegisterSerializer,
     UserIdentitySerializer,
 )
@@ -74,8 +75,15 @@ class RegisterView(CsrfProtectedAPIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        data = UserIdentitySerializer(user).data
+        if serializer.validated_data.get('email'):
+            try:
+                request_verification(user.pk, request.META.get('REMOTE_ADDR', ''), operation='register')
+            except (Throttled, EmailStateConflict):
+                pass  # The pending address remains available in Profile.
+            data['email_verification_pending'] = True
         return Response(
-            UserIdentitySerializer(user).data,
+            data,
             status=status.HTTP_201_CREATED,
         )
 
@@ -116,10 +124,10 @@ class RefreshView(CsrfProtectedAPIView):
                 'Refresh token is missing or invalid.'
             )
 
-        serializer = TokenRefreshSerializer(data={'refresh': refresh_token})
+        serializer = CookieTokenRefreshSerializer(data={'refresh': refresh_token})
         try:
             serializer.is_valid(raise_exception=True)
-        except (InvalidToken, TokenError) as exc:
+        except (AuthenticationFailed, InvalidToken, TokenError) as exc:
             raise AuthenticationRejected(
                 'Refresh token is invalid or expired.'
             ) from exc

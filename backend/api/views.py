@@ -1,7 +1,9 @@
 import os
 import re
 import uuid
+from functools import partial
 
+from django.contrib.auth import get_user_model
 from django.db import models, transaction
 from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
@@ -15,6 +17,7 @@ from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .application_analytics import application_analytics, parse_filters
 from .document_storage import (
     DocumentStorageError,
     create_download_url,
@@ -31,6 +34,13 @@ from .models import (
     Job,
 )
 from .permissions import IsStaffOrReadOnly
+from .reminder_scheduling import (
+    invalidate_replaced_schedule,
+    locked_preferences,
+    reminder_save_schedule,
+    set_application_reminders_enabled,
+)
+from .resume_notifications import confirm_resume_upload
 from .serializers import (
     AdminJobSerializer,
     ApplicationDuplicateSerializer,
@@ -94,6 +104,10 @@ class AdminJobViewSet(viewsets.ModelViewSet):
             active=models.Count('id', filter=Q(deleted_at__isnull=True)),
             archived=models.Count('id', filter=Q(deleted_at__isnull=False)),
             total=models.Count('id'),
+        )
+        response.data['summary'].update(
+            registered_users=get_user_model().objects.count(),
+            tracked_applications=Application.objects.count(),
         )
         return response
 
@@ -174,6 +188,21 @@ class ApplicationViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        application = get_object_or_404(
+            Application.objects.select_for_update(), pk=instance.pk, owner=self.request.user,
+        )
+        # Take reminder locks before Django's cascade touches their ledger rows.
+        list(application.reminders.order_by('pk').select_for_update().values_list('pk', flat=True))
+        application.delete()
+
+    @action(detail=False, methods=['get'])
+    def analytics(self, request):
+        filters = parse_filters(request.query_params)
+        queryset = self.get_queryset().prefetch_related(None)
+        return Response(application_analytics(queryset, filters))
+
     @action(detail=True, methods=['get', 'post'])
     def documents(self, request, pk=None):
         application = self.get_object()
@@ -231,18 +260,23 @@ class ApplicationViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     @action(detail=True, methods=['get', 'post'])
+    @transaction.atomic
     def reminders(self, request, pk=None):
         application = self.get_object()
+        preferences = locked_preferences(request.user)
+        context = {'preferences': preferences}
         if request.method == 'GET':
             serializer = ApplicationReminderSerializer(
                 application.reminders.all(),
                 many=True,
+                context=context,
             )
             return Response(serializer.data)
 
-        serializer = ApplicationReminderSerializer(data=request.data)
+        application = get_object_or_404(Application.objects.select_for_update(), pk=application.pk)
+        serializer = ApplicationReminderSerializer(data=request.data, context=context)
         serializer.is_valid(raise_exception=True)
-        serializer.save(application=application)
+        serializer.save(application=application, **reminder_save_schedule(serializer, preferences))
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(
@@ -250,10 +284,12 @@ class ApplicationViewSet(viewsets.ModelViewSet):
         methods=['patch', 'delete'],
         url_path=r'reminders/(?P<reminder_id>\d+)',
     )
+    @transaction.atomic
     def reminder_detail(self, request, reminder_id=None, pk=None):
         application = self.get_object()
+        preferences = locked_preferences(request.user)
         reminder = get_object_or_404(
-            application.reminders,
+            application.reminders.select_for_update(),
             pk=reminder_id,
         )
         if request.method == 'DELETE':
@@ -264,12 +300,19 @@ class ApplicationViewSet(viewsets.ModelViewSet):
             reminder,
             data=request.data,
             partial=True,
+            context={'preferences': preferences},
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        changes = reminder_save_schedule(serializer, preferences)
+        if serializer.validated_data.get('enabled') is True and not reminder.enabled:
+            changes['email_enabled_since'] = timezone.now()
+        serializer.save(**changes)
+        if 'schedule_revision' in changes:
+            invalidate_replaced_schedule(reminder)
         return Response(serializer.data)
 
     @action(detail=True, methods=['post'], url_path='reminder-control')
+    @transaction.atomic
     def reminder_control(self, request, pk=None):
         application = self.get_object()
         enabled = request.data.get('enabled')
@@ -277,10 +320,11 @@ class ApplicationViewSet(viewsets.ModelViewSet):
             raise ValidationError({
                 'enabled': 'Enter true to enable or false to disable reminders.',
             })
-        affected = application.reminders.exclude(enabled=enabled).update(
-            enabled=enabled,
-            updated_at=timezone.now(),
+        locked_preferences(request.user)
+        application = get_object_or_404(
+            Application.objects.select_for_update(), pk=application.pk, owner=request.user,
         )
+        affected = set_application_reminders_enabled(application, enabled)
         return Response({'enabled': enabled, 'affected': affected})
 
     @action(detail=False, methods=['get'], url_path='duplicates')
@@ -353,6 +397,7 @@ class ApplicationViewSet(viewsets.ModelViewSet):
             })
 
         with transaction.atomic():
+            locked_preferences(request.user)
             application = Application.objects.select_for_update().get(
                 pk=owned_application.pk,
                 owner=request.user,
@@ -361,10 +406,7 @@ class ApplicationViewSet(viewsets.ModelViewSet):
                 return Response(self.get_serializer(application).data)
 
             if reminder_action == 'pause':
-                application.reminders.filter(enabled=True).update(
-                    enabled=False,
-                    updated_at=timezone.now(),
-                )
+                set_application_reminders_enabled(application, False)
             application.archived_at = timezone.now()
             application.save(update_fields=['archived_at', 'updated_at'])
             ApplicationActivity.objects.create(
@@ -384,6 +426,7 @@ class ApplicationViewSet(viewsets.ModelViewSet):
             })
 
         with transaction.atomic():
+            locked_preferences(request.user)
             application = Application.objects.select_for_update().get(
                 pk=owned_application.pk,
                 owner=request.user,
@@ -391,10 +434,7 @@ class ApplicationViewSet(viewsets.ModelViewSet):
             if application.archived_at is None:
                 return Response(self.get_serializer(application).data)
 
-            application.reminders.update(
-                enabled=reminder_action == 'enable',
-                updated_at=timezone.now(),
-            )
+            set_application_reminders_enabled(application, reminder_action == 'enable')
             application.archived_at = None
             application.save(update_fields=['archived_at', 'updated_at'])
             ApplicationActivity.objects.create(
@@ -480,6 +520,8 @@ class DocumentViewSet(viewsets.ModelViewSet):
             except DocumentStorageError:
                 pass
             raise
+        if document.category == Document.Category.RESUME:
+            transaction.on_commit(partial(confirm_resume_upload, document.owner_id, document.original_filename))
         return Response(
             self.get_serializer(document).data,
             status=status.HTTP_201_CREATED,

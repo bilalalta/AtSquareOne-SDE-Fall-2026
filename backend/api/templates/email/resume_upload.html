@@ -1,0 +1,8 @@
+{% extends "email/base.html" %}
+
+{% block introduction %}Your resume has been uploaded to your SquareOne Document Library and is ready for you to manage.{% endblock %}
+{% block after_action %}
+  {% include "email/information_panel.html" with panel_title="Uploaded file" panel_body=filename only %}
+{% endblock %}
+{% block guidance %}Sign in to SquareOne to view and manage your documents. No document is attached to this email.{% endblock %}
+{% block footer_reason %}You received this email because resume upload confirmation emails are enabled.{% endblock %}

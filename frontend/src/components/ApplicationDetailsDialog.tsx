@@ -1,6 +1,9 @@
 import { isAxiosError } from 'axios';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { useAccountTimezone } from '../auth/TimezoneState';
+import { formatSchedule, adjustmentMessage } from '../utils/reminderSchedule';
+import { ReminderSchedule } from './ReminderSchedule';
 import {
   createApplicationReminder,
   deleteApplicationReminder,
@@ -88,6 +91,10 @@ function formatReminderDue(reminder: ApplicationReminder): string {
   return `${formattedDate} at ${formattedTime}`;
 }
 
+function reminderTimeInput(value: string | null): string {
+  return (value ?? '').replace(/^(\d{2}:\d{2}):00(?:\.0+)?$/, '$1');
+}
+
 function ApplicationDetailsDialog({
   application,
   onClose,
@@ -107,12 +114,18 @@ function ApplicationDetailsDialog({
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [dueTime, setDueTime] = useState('');
+  const [reschedule, setReschedule] = useState(false);
   const [note, setNote] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [attachedDocuments, setAttachedDocuments] = useState<LibraryDocument[]>([]);
   const [libraryDocuments, setLibraryDocuments] = useState<LibraryDocument[]>([]);
   const [selectedDocumentId, setSelectedDocumentId] = useState('');
   const [documentBusy, setDocumentBusy] = useState(false);
+  const timezone = useAccountTimezone();
+  const timezoneRevision = timezone?.timezone?.revision;
+  const currentReminder = reminders.find((reminder) => reminder.id === editingReminder?.id);
+  const retainsSchedule = editingReminder?.due_date === dueDate
+    && reminderTimeInput(editingReminder.due_time) === dueTime;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -149,7 +162,7 @@ function ApplicationDetailsDialog({
     return () => {
       active = false;
     };
-  }, [application.id, reloadKey]);
+  }, [application.id, reloadKey, timezoneRevision]);
 
   async function attachDocument() {
     const documentId = Number(selectedDocumentId);
@@ -185,6 +198,7 @@ function ApplicationDetailsDialog({
     setTitle('');
     setDueDate('');
     setDueTime('');
+    setReschedule(false);
     setNote('');
     setFieldErrors({});
   }
@@ -193,7 +207,8 @@ function ApplicationDetailsDialog({
     setEditingReminder(reminder);
     setTitle(reminder.title);
     setDueDate(reminder.due_date);
-    setDueTime(reminder.due_time?.slice(0, 5) ?? '');
+    setDueTime(reminderTimeInput(reminder.due_time));
+    setReschedule(false);
     setNote(reminder.note);
     setFieldErrors({});
     setOperationError(null);
@@ -229,21 +244,25 @@ function ApplicationDetailsDialog({
     setOperationError(null);
     setFieldErrors({});
     try {
+      const editedTime = !editingReminder || reminderTimeInput(editingReminder.due_time) !== dueTime;
       const input = {
         title: title.trim(),
-        due_date: dueDate,
-        due_time: dueTime || null,
+        ...(editedTime && { due_time: dueTime || null }),
+        ...(editingReminder && retainsSchedule && reschedule && { reschedule: true }),
         note,
       };
       const saved = editingReminder
-        ? await updateApplicationReminder(application.id, editingReminder.id, input)
-        : await createApplicationReminder(application.id, input);
+        ? await updateApplicationReminder(application.id, editingReminder.id, {
+          ...input, ...(editingReminder.due_date !== dueDate && { due_date: dueDate }),
+        })
+        : await createApplicationReminder(application.id, { ...input, due_date: dueDate });
       setReminders((current) => sortReminders(
         editingReminder
           ? current.map((reminder) => reminder.id === saved.id ? saved : reminder)
           : [...current, saved],
       ));
       resetForm();
+      if (!timezone?.timezone?.initialized) timezone?.refresh();
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 400) {
         const responseErrors: Record<string, string> = {};
@@ -488,6 +507,10 @@ function ApplicationDetailsDialog({
                           </span>
                         </div>
                         <span>{formatReminderDue(reminder)}</span>
+                        {reminder.email_schedule && <span>
+                          Email schedule · {formatSchedule(reminder.email_schedule)}
+                          {reminder.email_schedule.adjustment && <small> · {adjustmentMessage(reminder.email_schedule)}</small>}
+                        </span>}
                         {reminder.note && <p>{reminder.note}</p>}
                       </div>
                       <div className="application-reminder__actions">
@@ -522,9 +545,15 @@ function ApplicationDetailsDialog({
                 </label>
                 <label className="application-dialog__field">
                   <span>Due time</span>
-                  <input type="time" value={dueTime} onChange={(event) => setDueTime(event.target.value)} />
+                  <input type="time" step="any" value={dueTime} onChange={(event) => setDueTime(event.target.value)} />
                 </label>
               </div>
+              {timezone && editingReminder && retainsSchedule && <label>
+                <input type="checkbox" checked={reschedule} onChange={(event) => setReschedule(event.target.checked)} />
+                {' '}Reschedule using your saved timezone
+              </label>}
+              <ReminderSchedule dueDate={dueDate} dueTime={dueTime}
+                retained={retainsSchedule && !reschedule ? { schedule: currentReminder?.email_schedule ?? null } : undefined} />
               <label className="application-dialog__field">
                 <span>Additional note</span>
                 <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} />

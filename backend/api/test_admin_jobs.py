@@ -79,11 +79,22 @@ class AdminJobAPITests(APITestCase):
                 location='Remote', description='Synthetic test data.',
             )
         self.client.force_authenticate(self.staff)
+        Application.objects.create(
+            owner=self.user, job_title='Private role', company='Private employer',
+        )
+        Application.objects.create(
+            owner=self.staff, job_title='Archive fixture', company='Square Test',
+            archived_at=timezone.now(),
+        )
         response = self.client.get('/api/admin/jobs/?archive_state=active&search=Paged&page=1')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['count'], 12)
         self.assertEqual(len(response.data['results']), 10)
-        self.assertEqual(response.data['summary'], {'active': 13, 'archived': 1, 'total': 14})
+        self.assertEqual(response.data['summary'], {
+            'active': 13, 'archived': 1, 'total': 14,
+            'registered_users': 2, 'tracked_applications': 2,
+        })
+        self.assertNotIn('Private role', str(response.data))
         archived = self.client.get('/api/admin/jobs/?archive_state=archived')
         self.assertEqual(archived.data['count'], 1)
         self.assertEqual(archived.data['results'][0]['id'], self.archived.id)

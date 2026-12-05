@@ -101,6 +101,7 @@ function Login() {
             </span>
           </label>
 
+          <Link className="auth-forgot-password" to="/forgot-password">Forgot password?</Link>
           <button className="auth-submit" disabled={submitting} type="submit">
             {submitting ? 'Signing in…' : 'Sign in'}
           </button>

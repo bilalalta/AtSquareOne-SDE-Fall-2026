@@ -10,7 +10,13 @@ export interface AdminJobPage {
   next: string | null
   previous: string | null
   results: AdminJob[]
-  summary: { active: number; archived: number; total: number }
+  summary: {
+    active: number
+    archived: number
+    total: number
+    registered_users: number
+    tracked_applications: number
+  }
 }
 
 export async function getAdminJobs(search = '', archiveState: JobFilter = 'all', page = 1) {

@@ -120,6 +120,13 @@
   margin-top: 4px;
 }
 
+.auth-forgot-password {
+  justify-self: end;
+  margin-top: -8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .auth-submit:disabled {
   cursor: wait;
   opacity: 0.65;
