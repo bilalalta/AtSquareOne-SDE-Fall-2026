@@ -1,59 +1,17 @@
 # Milestone 6: private document bucket setup
 
-SquareOne document uploads require a new private S3 bucket in `us-east-2`. Do not reuse or modify `squareone-week4-static-demo-2026`.
+> **Historical milestone record.** The original bucket setup commands, runtime IAM policy example, and verification commands were superseded by the [current AWS setup guide](AWS_SETUP.md). Use that guide to provision and verify SquareOne storage.
 
-## Owner-run setup
+## Original storage decision
 
-Choose a globally unique bucket name, then run:
+Milestone 6 introduced a dedicated private bucket (`YOUR_PRIVATE_BUCKET_NAME`) for user documents, separate from the pre-existing static demonstration bucket (`YOUR_EXISTING_DEMO_BUCKET_NAME`). The storage design used S3 Block Public Access, bucket-owner-enforced object ownership, and S3-managed encryption. Django stored document metadata in PostgreSQL and issued short-lived links for authorized access to S3 objects.
 
-```bash
-export SQUAREONE_DOCUMENT_BUCKET="squareone-documents-your-unique-suffix"
-aws s3api create-bucket --bucket "$SQUAREONE_DOCUMENT_BUCKET" --region us-east-2 --create-bucket-configuration LocationConstraint=us-east-2
-aws s3api put-public-access-block --bucket "$SQUAREONE_DOCUMENT_BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-aws s3api put-bucket-ownership-controls --bucket "$SQUAREONE_DOCUMENT_BUCKET" --ownership-controls 'Rules=[{ObjectOwnership=BucketOwnerEnforced}]'
-aws s3api put-bucket-encryption --bucket "$SQUAREONE_DOCUMENT_BUCKET" --server-side-encryption-configuration 'Rules=[{ApplyServerSideEncryptionByDefault={SSEAlgorithm=AES256},BucketKeyEnabled=true}]'
-```
+The original IAM example scoped object permissions to the `users/*` prefix but also granted the runtime principal `s3:GetBucketLocation` at the bucket level. That example is superseded. The current app uses the configured region directly. See the [current S3 policy and configuration](AWS_SETUP.md#private-s3-document-storage) for the permissions required by the managed upload, download, and deletion paths.
 
-Attach this least-privilege policy to the IAM user or role used by Django, substituting the bucket name:
+## Historical verification approach
 
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "SquareOneDocumentObjects",
-      "Effect": "Allow",
-      "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-      "Resource": "arn:aws:s3:::squareone-documents-your-unique-suffix/users/*"
-    },
-    {
-      "Sid": "SquareOneDocumentBucketLocation",
-      "Effect": "Allow",
-      "Action": "s3:GetBucketLocation",
-      "Resource": "arn:aws:s3:::squareone-documents-your-unique-suffix"
-    }
-  ]
-}
-```
-
-Copy `.env.example` to `.env`, set `AWS_DOCUMENT_BUCKET`, and supply credentials using the standard AWS credential chain. For local Docker Compose, short-lived `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and (when applicable) `AWS_SESSION_TOKEN` values can be placed in the uncommitted `.env` file. Never use `VITE_` variables for credentials.
-
-## Verification
-
-```bash
-aws sts get-caller-identity
-aws s3api get-public-access-block --bucket "$SQUAREONE_DOCUMENT_BUCKET"
-aws s3api get-bucket-ownership-controls --bucket "$SQUAREONE_DOCUMENT_BUCKET"
-aws s3api get-bucket-encryption --bucket "$SQUAREONE_DOCUMENT_BUCKET"
-aws s3api head-bucket --bucket "$SQUAREONE_DOCUMENT_BUCKET"
-docker compose build backend
-docker compose up -d
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py test api.test_documents
-```
+The milestone used mocked S3 operations in automated document tests and treated a real upload, preview or download, and deletion as a separate owner-run integration check. The earlier setup combined bucket administration, local service startup, and verification commands. The [current verification procedures](AWS_SETUP.md#safe-verification) distinguish local tests from operations that contact AWS.
 
 ## Consistency strategy
 
-Uploads write the validated object first and then metadata. A metadata-write failure triggers a compensating S3 delete. Library deletion deletes the S3 object first; if S3 reports an error, database metadata and all application associations are retained and the API reports failure. Only after S3 confirms deletion does Django cascade-delete metadata and associations. Detaching or deleting an application only removes association rows and never touches document objects.
-
-Automated tests mock every S3 operation. A real upload, preview/download, and delete must be checked after the owner provisions the bucket and credentials.
+Uploads write the validated object first and then metadata. A metadata-write failure triggers a compensating S3 delete. Library deletion deletes the S3 object first. If S3 reports an error, database metadata and all application associations are retained and the API reports failure. After S3 confirms deletion, Django deletes metadata and cascades to attachments. Detaching or deleting an application only removes association rows and leaves document objects intact.

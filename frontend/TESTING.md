@@ -1,35 +1,34 @@
 # Frontend testing
 
 The component and interaction suite uses Vitest, React Testing Library,
-`user-event`, and jsdom. API calls are mocked, so the suite is deterministic and
-does not read or modify development database records.
+`user-event`, and jsdom. Mocked API calls keep these tests independent of the
+development database and AWS.
 
 ## Docker Compose
 
-After changing test dependencies, refresh the lockfile and frontend image:
+Start the frontend service using the [project quick start](../README.md#quick-start).
+Run the checks from the repository root with that service running:
 
 ```bash
-docker compose run --rm frontend npm install --package-lock-only
-docker compose build frontend
+docker compose exec -T frontend npm test
+docker compose exec -T frontend npm run test:typecheck
+docker compose exec -T frontend npm run test:coverage
+docker compose exec -T frontend npm run lint
+docker compose exec -T frontend npm run build
 ```
 
-Run the non-interactive checks from the repository root:
+`npm test` includes test type checking. The standalone `test:typecheck` command
+is available when you only need to verify test TypeScript. Coverage produces text
+output and an HTML report under `frontend/coverage/`. The build runs application
+type checking and writes Vite's output to `frontend/dist/`. See
+[Operations](../docs/OPERATIONS.md#troubleshooting) if the build cannot write there.
 
-```bash
-docker compose run --rm frontend npm test
-docker compose run --rm frontend npm run test:typecheck
-docker compose run --rm frontend npm run test:coverage
-docker compose run --rm frontend npm run lint
-docker compose run --rm frontend npm run build
-```
-
-During development, `npm run test:watch` provides an interactive watch mode.
+For interactive development, run `docker compose exec frontend npm run test:watch`.
 
 ## Browser testing boundary
 
-Playwright is intentionally not installed in the Node Alpine application image.
-Its supported browser images are Debian/Ubuntu-based, and authenticated full-stack
-tests also need isolated users and database records. A later browser-test setup
-should use a separate Playwright service and an isolated Django test database, not
-the developer database. Mocked browser tests should be labeled separately from
-full-stack integration tests.
+Playwright is outside the frontend dependency list and Compose image.
+Use a separate browser environment and isolated Django/PostgreSQL data for
+authenticated full-stack browser tests. Distinguish mocked browser checks from
+full-stack integration results. The [historical verification baseline](../README.md#historical-verification)
+records the Chromium run and viewport sizes used during the final milestones.
