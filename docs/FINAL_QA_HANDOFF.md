@@ -1,4 +1,6 @@
-# SquareOne Final QA and Handoff
+# Milestone 8 QA and handoff
+
+> **Historical milestone record.** This handoff describes testing and follow-up items as of November 23, 2026. See the [final verification baseline](../README.md#historical-verification), [current test commands](../README.md#testing), and [Operations](OPERATIONS.md) for the completed application.
 
 Date: November 23, 2026
 Branch: `feature/week9-advanced-features`
@@ -47,7 +49,7 @@ Deployment hardening remains required outside the demo environment: unique manag
 
 ## Automated verification status
 
-Before Milestone 8, the owner reported the full backend suite, frontend suite, ESLint, and production build passing for Milestone 7. This pass could not invoke Docker from the agent execution environment, and host Node/Django dependencies are unavailable. Therefore, the post-fix frontend suite, lint, and build are **not claimed as passed** here.
+Before Milestone 8, the owner reported the full backend suite, frontend suite, ESLint, and production build passing for Milestone 7. This pass could not invoke Docker from the agent execution environment, and host Node/Django dependencies were unavailable. Therefore, the post-fix frontend suite, lint, and build are **not claimed as passed** here.
 
 Static checks completed in this pass:
 
@@ -55,27 +57,13 @@ Static checks completed in this pass:
 - Python bytecode compilation for backend application/configuration modules
 - Tracked filename and secret-pattern scan
 
-Run the following owner checks after reviewing the changes:
-
-```bash
-docker compose exec -T backend python manage.py test api
-docker compose exec -T backend python manage.py makemigrations api --check --dry-run
-docker compose exec -T frontend npx vitest run --maxWorkers=1 --no-file-parallelism --testTimeout=15000
-docker compose exec -T frontend npm run lint
-docker compose exec -T frontend npm run build
-git diff --check
-git status -sb
-```
-
 ## Test-data disposition
 
 - Synthetic applications and their related reminder/activity records created during browser QA were deleted through their authenticated owner API after verification.
 - No S3 object was uploaded, and no private user document was accessed.
-- Synthetic nonstaff accounts created for authentication checks remain in the local development database: `m8_browser_1795462376952` and `m7_registration_guard_1795460884770`.
+- Two synthetic nonstaff accounts created for authentication checks remained when the milestone ended.
 - No existing staff permissions, legitimate jobs, AWS buckets, or IAM configuration were changed.
 
-## Remaining checks and recommendation
+## Follow-up recorded at the time
 
-An owner should run the commands above because the dialog implementation changed after the previously reported green build. A real AWS-backed upload/preview/download round trip was deliberately not performed to avoid unnecessary storage use and credential exposure; verify it with a harmless synthetic file when desired. Production deployment hardening is also outside this milestone.
-
-Functionality and documentation are ready for final review. The repository should be considered **ready to commit only after** the post-change frontend tests, lint, and production build pass in Docker.
+The handoff requested a rerun of the frontend tests, lint, and production build after the dialog change. A live AWS upload, preview or download, and deletion round trip was left for a later milestone. The [final verification baseline](../README.md#historical-verification) records the subsequent stabilization and AWS results. See the [current AWS verification procedure](AWS_SETUP.md#safe-verification) for future isolated checks.
