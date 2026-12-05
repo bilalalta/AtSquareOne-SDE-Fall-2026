@@ -9,6 +9,7 @@ from .models import (
     Document,
     Job,
 )
+from .reminder_scheduling import schedule_display
 
 
 class JobSerializer(serializers.ModelSerializer):
@@ -192,6 +193,8 @@ class ApplicationActivitySerializer(serializers.ModelSerializer):
 
 
 class ApplicationReminderSerializer(serializers.ModelSerializer):
+    email_schedule = serializers.SerializerMethodField()
+    reschedule = serializers.BooleanField(write_only=True, required=False)
     title = serializers.CharField(
         max_length=200,
         allow_blank=False,
@@ -203,8 +206,21 @@ class ApplicationReminderSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'title', 'due_date', 'due_time', 'note', 'enabled',
             'created_at', 'updated_at',
+            'scheduled_email_at', 'schedule_timezone', 'schedule_revision', 'email_schedule', 'reschedule',
         ]
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        read_only_fields = [
+            'id', 'created_at', 'updated_at', 'scheduled_email_at', 'schedule_timezone', 'schedule_revision',
+        ]
+
+    def get_email_schedule(self, reminder):
+        if reminder.scheduled_email_at is None:
+            return None
+        identifier = self.context['preferences'].timezone or 'UTC'
+        return schedule_display(
+            reminder.scheduled_email_at,
+            identifier,
+            reminder.schedule_adjustment if identifier == reminder.schedule_timezone else '',
+        )
 
 
 class DocumentSerializer(serializers.ModelSerializer):

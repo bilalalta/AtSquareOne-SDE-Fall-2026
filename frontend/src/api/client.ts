@@ -43,6 +43,7 @@ let accessToken: string | null = null
 let refreshPromise: Promise<string> | null = null
 let csrfPromise: Promise<void> | null = null
 let sessionInvalidHandler: (() => void) | null = null
+let sessionVersion = 0
 
 interface RetriableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean
@@ -58,6 +59,16 @@ export function clearAccessToken() {
 
 export function setSessionInvalidHandler(handler: (() => void) | null) {
   sessionInvalidHandler = handler
+}
+
+export function invalidateSession() {
+  sessionVersion += 1
+  clearAccessToken()
+  sessionInvalidHandler?.()
+}
+
+export function getAccessHeaders(): Record<string, string> {
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
 }
 
 function readCookie(name: string) {
@@ -99,6 +110,7 @@ export async function getCsrfHeaders() {
 
 export function refreshAccessToken(notifyInvalidSession = true) {
   if (!refreshPromise) {
+    const version = sessionVersion
     refreshPromise = getCsrfHeaders()
       .then((headers) =>
         authClient.post<{ access: string }>('/auth/refresh/', undefined, {
@@ -106,12 +118,15 @@ export function refreshAccessToken(notifyInvalidSession = true) {
         }),
       )
       .then(({ data }) => {
+        if (version !== sessionVersion) throw new Error('Session ended.')
         setAccessToken(data.access)
         return data.access
       })
       .catch((error) => {
-        clearAccessToken()
-        if (notifyInvalidSession) sessionInvalidHandler?.()
+        if (version === sessionVersion) {
+          clearAccessToken()
+          if (notifyInvalidSession) sessionInvalidHandler?.()
+        }
         throw error
       })
       .finally(() => {

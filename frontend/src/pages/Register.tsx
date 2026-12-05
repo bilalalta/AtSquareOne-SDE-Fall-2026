@@ -6,6 +6,7 @@ import './Auth.css'
 
 interface RegistrationErrors {
   username?: string
+  email?: string
   password?: string
   passwordConfirm?: string
   form?: string
@@ -17,6 +18,7 @@ function Register() {
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from
   const [username, setUsername] = useState('')
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -40,12 +42,15 @@ function Register() {
         username,
         password,
         password_confirm: passwordConfirm,
+        ...(email.trim() && { email: email.trim() }),
       })
       navigate('/login', {
         replace: true,
         state: {
           from,
-          registrationSuccess: 'Account created. Sign in to continue.',
+          registrationSuccess: email.trim()
+            ? 'Account created. If a verification link arrives, follow it to verify your email. You can request another link in Profile.'
+            : 'Account created. Sign in to continue.',
         },
       })
     } catch (requestError) {
@@ -56,10 +61,9 @@ function Register() {
   }
 
   return (
-    <section className="auth-page" aria-labelledby="register-heading">
+    <section className="auth-page auth-registration" aria-labelledby="register-heading">
       <div className="auth-card auth-card--registration">
         <div className="auth-card__heading">
-          <span className="auth-card__eyebrow">Get started</span>
           <h1 id="register-heading">Create your account</h1>
           <p>Use a username and a secure password to join SquareOne.</p>
         </div>
@@ -72,8 +76,9 @@ function Register() {
 
         <form className="auth-form" onSubmit={handleSubmit}>
           <label className="auth-field">
-            <span>Username</span>
+            <span id="register-username-label">Username</span>
             <input
+              aria-labelledby="register-username-label"
               aria-describedby={errors.username ? 'username-error' : undefined}
               aria-invalid={Boolean(errors.username)}
               autoComplete="username"
@@ -87,9 +92,31 @@ function Register() {
           </label>
 
           <label className="auth-field">
-            <span>Password</span>
+            <span id="register-email-label">Email address (optional)</span>
+            <input
+              aria-labelledby="register-email-label"
+              aria-describedby={errors.email ? 'register-email-error' : 'register-email-help'}
+              aria-invalid={Boolean(errors.email)}
+              autoComplete="email"
+              maxLength={254}
+              name="email"
+              placeholder="you@example.com"
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            {errors.email
+              ? <small id="register-email-error">{errors.email}</small>
+              : <small className="auth-field__hint" id="register-email-help">
+                You can add an email later in Profile. During the email sandbox, verification emails go only to the authorized demonstration address.
+              </small>}
+          </label>
+
+          <label className="auth-field">
+            <span id="register-password-label">Password</span>
             <span className="auth-password">
               <input
+                aria-labelledby="register-password-label"
                 aria-describedby={errors.password ? 'password-error' : 'password-help'}
                 aria-invalid={Boolean(errors.password)}
                 autoComplete="new-password"
@@ -119,9 +146,10 @@ function Register() {
           </label>
 
           <label className="auth-field">
-            <span>Confirm password</span>
+            <span id="register-confirmation-label">Confirm password</span>
             <span className="auth-password">
               <input
+                aria-labelledby="register-confirmation-label"
                 aria-describedby={errors.passwordConfirm ? 'confirmation-error' : undefined}
                 aria-invalid={Boolean(errors.passwordConfirm)}
                 autoComplete="new-password"

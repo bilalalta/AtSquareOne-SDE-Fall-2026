@@ -1,0 +1,207 @@
+.profile-page {
+  width: min(800px, calc(100% - 40px));
+  margin: 36px auto 48px;
+  display: grid;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+
+.profile-heading h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+  line-height: 1.15;
+}
+
+.profile-page p,
+.email-dialog p,
+.email-verification p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.profile-card {
+  display: grid;
+  gap: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 24px;
+}
+
+.profile-card h2,
+.email-dialog h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.profile-identity,
+.profile-email-value,
+.email-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-identity small,
+.profile-email-row small {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.profile-email-row {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.email-badge {
+  display: inline-block;
+  border-radius: 8px;
+  padding: 5px 12px;
+  color: var(--color-primary);
+  background: var(--color-accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.email-badge--warning,
+.email-notice {
+  background: #f5ebcf;
+  color: #755d1d;
+}
+
+.email-notice {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.email-notice p {
+  margin-top: 4px;
+  color: var(--color-text);
+}
+
+.email-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.email-button:hover {
+  background: var(--color-accent);
+}
+
+.email-button--primary,
+.email-button--primary:hover,
+.email-button--danger,
+.email-button--danger:hover {
+  border-color: transparent;
+  color: white;
+}
+
+.email-button--primary { background: var(--color-primary); }
+.email-button--primary:hover { background: var(--color-primary-hover); }
+.email-button--danger { background: #8b443b; }
+.email-button--danger:hover { background: #71342d; }
+.email-button:disabled { opacity: .65; cursor: wait; }
+
+.profile-actions:has(.profile-actions__remove) { display: grid; grid-template-columns: max-content max-content; }
+.profile-actions__remove { grid-column: 1 / -1; justify-self: start; }
+
+.email-dialog {
+  width: min(500px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.email-dialog::backdrop { background: rgb(20 46 43 / 38%); }
+.email-dialog h2 { margin-bottom: 16px; font-size: 24px; }
+.email-dialog__actions { justify-content: flex-end; }
+
+.account-profile {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.email-prompt {
+  width: min(1000px, calc(100% - 40px));
+  margin: 20px auto 0;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-accent);
+  font-size: 14px;
+}
+
+.email-prompt strong { color: var(--color-primary); }
+.email-prompt p { margin: 3px 0 0; }
+
+.auth-page.email-verification,
+.auth-page.auth-registration {
+  min-height: auto;
+  padding-top: 56px;
+  align-items: start;
+  background: var(--color-background);
+}
+
+.auth-page .email-verification__card,
+.auth-registration .auth-card {
+  width: min(100%, 520px);
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.email-verification__card {
+  display: grid;
+  gap: 16px;
+}
+
+.email-verification__card .email-badge { justify-self: start; }
+.email-verification__card h1 { margin: 0; font-size: clamp(25px, 4vw, 30px); }
+.email-verification__card .email-verification__note { font-size: 13px; }
+.profile-card .auth-message--error,
+.email-dialog .auth-message--error,
+.email-verification .auth-message--error { color: #832d29; }
+.profile-card .auth-message--success { color: var(--color-primary); }
+
+@media (max-width: 560px) {
+  .profile-page { width: calc(100% - 32px); margin: 28px auto 32px; }
+  .profile-heading h1 { font-size: 27px; }
+  .profile-card { padding: 18px 16px; }
+  .profile-actions,
+  .profile-actions:has(.profile-actions__remove) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .profile-actions__remove { justify-self: stretch; }
+  .profile-email-row > .email-button { justify-self: stretch; }
+  .email-dialog { padding: 20px; }
+  .email-dialog__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .email-prompt { width: calc(100% - 32px); padding: 12px 16px; }
+  .auth-page.email-verification,
+  .auth-page.auth-registration { padding-top: 28px; }
+}

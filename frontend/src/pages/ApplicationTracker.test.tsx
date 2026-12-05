@@ -263,9 +263,9 @@ describe('ApplicationTracker view preferences', () => {
 
   it('uses Kanban on first visit and switches to the preserved List view', async () => {
     const user = userEvent.setup()
-    renderTracker()
+    await act(async () => { renderTracker() })
 
-    expect(await screen.findByRole('button', { name: 'Kanban', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kanban', pressed: true })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Saved' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Applied' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Interviewing' })).toBeInTheDocument()

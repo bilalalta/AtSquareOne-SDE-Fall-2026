@@ -1,0 +1,19 @@
+{% autoescape off %}SquareOne · Career Discovery
+
+{{ heading }}
+
+You have a scheduled reminder for the following application.
+
+Job title: {{ job_title }}
+Company: {{ company }}
+Reminder: {{ reminder }}
+Due: {{ due }}
+
+{{ action_label }}:
+{{ action_url }}
+
+Sign in to SquareOne to view the application and manage your reminders.
+
+You received this email because application reminder emails are enabled.
+Manage email notifications in your SquareOne Profile.
+{% endautoescape %}

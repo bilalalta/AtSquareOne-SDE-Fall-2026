@@ -11,7 +11,7 @@ vi.mock('../api/adminJobs', () => api)
 
 const active = { id: 1, title: 'Software Intern', company: 'Fictional Labs', location: 'Remote', description: 'Build demo software.', created_at: '2026-11-20T12:00:00Z', deleted_at: null, status: 'active' }
 const archived = { ...active, id: 2, title: 'Data Intern', deleted_at: '2026-11-22T12:00:00Z', status: 'archived' }
-const page = { count: 2, next: null, previous: null, results: [active, archived], summary: { active: 1, archived: 1, total: 2 } }
+const page = { count: 2, next: null, previous: null, results: [active, archived], summary: { active: 1, archived: 1, total: 2, registered_users: 7, tracked_applications: 14 } }
 
 describe('AdminJobs', () => {
   beforeEach(() => {
@@ -24,6 +24,8 @@ describe('AdminJobs', () => {
     expect(await screen.findAllByText('Software Intern')).toHaveLength(2)
     expect(screen.getByLabelText('Job listing summary')).toHaveTextContent('Active listings1')
     expect(screen.getByLabelText('Job listing summary')).toHaveTextContent('Archived listings1')
+    expect(screen.getByLabelText('Job listing summary')).toHaveTextContent('Registered users7')
+    expect(screen.getByLabelText('Job listing summary')).toHaveTextContent('Tracked applications14')
     expect(screen.getByLabelText('Job listing summary')).toHaveTextContent('Total listings2')
     expect(screen.getByRole('combobox', { name: 'Filter by listing status' })).toBeInTheDocument()
   })

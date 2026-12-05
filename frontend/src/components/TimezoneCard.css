@@ -1,0 +1,128 @@
+.timezone-card,
+.timezone-dialog {
+  overflow-wrap: anywhere;
+}
+
+.email-dialog.timezone-dialog {
+  width: min(580px, calc(100% - 32px));
+}
+
+.timezone-dialog__body,
+.timezone-options {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.timezone-dialog__body h2 {
+  margin-bottom: 8px;
+}
+
+.timezone-options {
+  border: 0;
+  margin: 0;
+  padding: 2px;
+}
+
+.timezone-options--scroll {
+  max-height: min(360px, 40dvh);
+  overflow: auto;
+}
+
+.timezone-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  color: var(--color-text);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.timezone-choice:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-accent);
+}
+
+.timezone-choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.timezone-choice--zone input {
+  position: absolute;
+  inset-inline-start: 12px;
+  opacity: 0;
+}
+
+.timezone-choice--policy {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+
+.timezone-choice--policy input {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--color-text-secondary);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.timezone-choice--policy input:checked {
+  border: 0;
+  background: center no-repeat url('../assets/timezone-radio-selected.svg');
+}
+
+.timezone-choice > span:first-of-type {
+  display: grid;
+  gap: 4px;
+}
+
+.timezone-choice small,
+.timezone-comparison dt {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+.timezone-choice__status {
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: end;
+}
+
+.timezone-comparison {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-background);
+}
+
+.timezone-comparison dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .email-actions.timezone-card__actions {
+    display: grid;
+  }
+
+  .email-dialog.timezone-dialog {
+    padding: 18px;
+  }
+}
+
+@media (forced-colors: active) {
+  .timezone-choice--policy input {
+    appearance: auto;
+  }
+}

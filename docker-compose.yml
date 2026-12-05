@@ -1,5 +1,21 @@
 version: "3.9"
 
+x-backend-environment: &backend-environment
+  DATABASE_NAME: jobtracker
+  DATABASE_USER: jobtracker
+  DATABASE_PASSWORD: jobtracker_password
+  DATABASE_HOST: db
+  DATABASE_PORT: 5432
+  DEBUG: "True"
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-}
+  EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-}
+  EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-}
+  AWS_SES_REGION: ${AWS_SES_REGION:-}
+  AWS_SES_ACCESS_KEY_ID: ${AWS_SES_ACCESS_KEY_ID:-}
+  AWS_SES_SECRET_ACCESS_KEY: ${AWS_SES_SECRET_ACCESS_KEY:-}
+  AWS_SES_DEMO_RECIPIENT_ONLY: ${AWS_SES_DEMO_RECIPIENT_ONLY:-true}
+  FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-}
+
 services:
   db:
     image: postgres:15
@@ -20,7 +36,7 @@ services:
       retries: 5
 
   backend:
-    build:
+    build: &backend-build
       context: ./backend
       dockerfile: Dockerfile
     container_name: jobtracker_backend
@@ -28,13 +44,8 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_NAME: jobtracker
-      DATABASE_USER: jobtracker
-      DATABASE_PASSWORD: jobtracker_password
-      DATABASE_HOST: db
-      DATABASE_PORT: 5432
+      <<: *backend-environment
       SECRET_KEY: your-secret-key-change-in-production
-      DEBUG: "True"
       ALLOWED_HOSTS: localhost,127.0.0.1
       AWS_REGION: ${AWS_REGION:-us-east-2}
       AWS_DOCUMENT_BUCKET: ${AWS_DOCUMENT_BUCKET:-}
@@ -46,6 +57,25 @@ services:
     command: python manage.py runserver 0.0.0.0:8000
     ports:
       - "8000:8000"
+
+  reminder-worker:
+    profiles: ["reminders"]
+    image: ${COMPOSE_PROJECT_NAME:-atsquareone-sde-fall-2026}-backend
+    build: *backend-build
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *backend-environment
+      PGCONNECT_TIMEOUT: "5"
+      PGOPTIONS: "-c statement_timeout=15000"
+      REMINDER_WORKER_ENABLED: ${REMINDER_WORKER_ENABLED:-false}
+      REMINDER_WORKER_POLL_SECONDS: ${REMINDER_WORKER_POLL_SECONDS:-60}
+      REMINDER_WORKER_CATCHUP_DAYS: ${REMINDER_WORKER_CATCHUP_DAYS:-7}
+    volumes:
+      - ./backend:/app:ro
+    command: ["python", "manage.py", "process_reminder_emails"]
+    stop_grace_period: 45s
 
   frontend:
     build:

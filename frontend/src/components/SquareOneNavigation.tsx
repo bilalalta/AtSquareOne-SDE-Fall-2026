@@ -2,14 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { getApiErrorMessage } from '../api/auth'
 import { useAuth } from '../auth/AuthState'
-
-function getInitials(username: string) {
-  const parts = username.trim().split(/[\s._-]+/).filter(Boolean)
-  if (parts.length > 1) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  }
-  return username.slice(0, 2).toUpperCase()
-}
+import { getInitials } from '../utils/initials'
 
 function SquareOneNavigation() {
   const { user, status, logout } = useAuth()
@@ -50,7 +43,7 @@ function SquareOneNavigation() {
 
       if (event.key !== 'Tab' || !mobileDrawerOpen || !drawerRef.current) return
       const focusable = Array.from(
-        drawerRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+        drawerRef.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)'),
       )
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
@@ -157,6 +150,7 @@ function SquareOneNavigation() {
               <div className="account-dropdown" role="menu">
                 <div className="account-card">{accountContent}</div>
                 {logoutError && <p className="account-error" role="alert">{logoutError}</p>}
+                <Link className="email-button account-profile" role="menuitem" to="/profile" onClick={closeAccountAndRestoreFocus}>Profile</Link>
                 <button
                   className="account-logout"
                   role="menuitem"
@@ -198,6 +192,7 @@ function SquareOneNavigation() {
                   </div>
                   <div className="account-card account-card--drawer">{accountContent}</div>
                   {logoutError && <p className="account-error" role="alert">{logoutError}</p>}
+                  <Link className="email-button account-profile" to="/profile" onClick={closeAccountAndRestoreFocus}>Profile</Link>
                   <button
                     className="account-logout account-logout--drawer"
                     type="button"

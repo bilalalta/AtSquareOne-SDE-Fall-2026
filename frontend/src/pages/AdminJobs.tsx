@@ -80,6 +80,8 @@ function AdminJobs() {
       <article><span>Active listings</span><strong>{data?.summary.active ?? '—'}</strong></article>
       <article><span>Archived listings</span><strong>{data?.summary.archived ?? '—'}</strong></article>
       <article><span>Total listings</span><strong>{data?.summary.total ?? '—'}</strong></article>
+      <article><span>Registered users</span><strong>{data?.summary.registered_users ?? '—'}</strong></article>
+      <article><span>Tracked applications</span><strong>{data?.summary.tracked_applications ?? '—'}</strong></article>
     </div>
 
     {notice && <div className="admin-notice" role="status">{notice}<button type="button" aria-label="Dismiss success message" onClick={() => setNotice(null)}>×</button></div>}

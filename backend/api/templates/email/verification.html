@@ -1,0 +1,8 @@
+{% extends "email/base.html" %}
+
+{% block introduction %}Confirm that this email address belongs to you to enable password recovery and email notifications for your SquareOne account.{% endblock %}
+{% block after_action %}
+  {% include "email/information_panel.html" with panel_title="Link expires in 24 hours" panel_body="This link can only be used once. If it expires, request a new verification email." only %}
+{% endblock %}
+{% block guidance %}If you did not request this verification, you can ignore this email. Verifying an email address does not sign you in.{% endblock %}
+{% block footer_guidance %}No action is needed if this request was not yours.{% endblock %}

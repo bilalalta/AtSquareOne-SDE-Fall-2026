@@ -1,0 +1,16 @@
+{% autoescape off %}SquareOne · Career Discovery
+
+{{ heading }}
+
+Confirm that this email address belongs to you to enable password recovery and email notifications for your SquareOne account.
+
+{{ action_label }}:
+{{ action_url }}
+
+Link expires in 24 hours. This link can only be used once. If it expires, request a new verification email.
+
+If you did not request this verification, you can ignore this email. Verifying an email address does not sign you in.
+
+This is an account security message from SquareOne.
+No action is needed if this request was not yours.
+{% endautoescape %}

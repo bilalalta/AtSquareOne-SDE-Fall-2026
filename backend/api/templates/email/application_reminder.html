@@ -1,0 +1,15 @@
+{% extends "email/base.html" %}
+
+{% block introduction %}You have a scheduled reminder for the following application.{% endblock %}
+{% block before_action %}
+  <div style="margin:0 0 20px;padding:16px;border-radius:8px;background-color:#EAF4EF;word-wrap:break-word;overflow-wrap:anywhere;">
+    <p style="margin:0 0 8px;font-size:17px;"><strong>{{ job_title }}</strong></p>
+    <p style="margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid #DDE5DF;color:#5F706B;font-size:14px;">{{ company }}</p>
+    <p style="margin:0 0 8px;color:#176B54;font-size:11px;font-weight:bold;">REMINDER</p>
+    <p style="margin:0 0 8px;white-space:pre-line;">{{ reminder }}</p>
+    <p style="margin:0 0 8px;color:#176B54;font-size:11px;font-weight:bold;">DUE</p>
+    <p style="margin:0;font-size:14px;">{{ due }}</p>
+  </div>
+{% endblock %}
+{% block guidance %}Sign in to SquareOne to view the application and manage your reminders.{% endblock %}
+{% block footer_reason %}You received this email because application reminder emails are enabled.{% endblock %}

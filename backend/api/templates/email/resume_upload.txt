@@ -1,0 +1,16 @@
+{% autoescape off %}SquareOne · Career Discovery
+
+{{ heading }}
+
+Your resume has been uploaded to your SquareOne Document Library and is ready for you to manage.
+
+{{ action_label }}:
+{{ action_url }}
+
+Uploaded file: {{ filename }}
+
+Sign in to SquareOne to view and manage your documents. No document is attached to this email.
+
+You received this email because resume upload confirmation emails are enabled.
+Manage email notifications in your SquareOne Profile.
+{% endautoescape %}

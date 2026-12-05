@@ -74,7 +74,7 @@
   flex: 1;
 }
 
-.app-main > section:not(.job-search-page):not(.job-details-page):not(.auth-page) {
+.app-main > section:not(.job-search-page):not(.job-details-page):not(.auth-page):not(.profile-page) {
   width: min(100% - 32px, 1360px);
   margin: 0 auto;
   padding: 40px 0;
@@ -324,6 +324,29 @@
   font-size: 11px;
 }
 
+@media (min-width: 769px) and (max-width: 1120px) {
+  .site-header__inner {
+    padding-inline: 24px;
+    gap: 20px;
+  }
+
+  .site-nav {
+    gap: 24px;
+  }
+
+  .site-account {
+    min-width: 42px;
+  }
+
+  .site-account__trigger {
+    max-width: 100%;
+  }
+
+  .site-workspace__avatar {
+    flex: none;
+  }
+}
+
 @media (max-width: 768px) {
   .site-header__inner {
     min-height: auto;
@@ -422,7 +445,7 @@
     gap: 6px;
   }
 
-  .app-main > section:not(.job-search-page):not(.job-details-page):not(.auth-page) {
+  .app-main > section:not(.job-search-page):not(.job-details-page):not(.auth-page):not(.profile-page) {
     padding: 24px 0;
   }
 }
